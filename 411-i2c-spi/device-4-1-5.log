@@ -1,0 +1,41 @@
+задание: 4.1.5
+проект: 411-i2c-spi
+устройство: 2e8a:000a
+серийный номер: 5303284730B4A41C
+22047.824 --> help
+22047.978 <-- help
+22047.979 <-- help             list of commands
+22047.979 <-- i2c_write_reg    <address> <register> <value>
+22047.979 <-- i2c_read_reg     <address> <register>
+22047.979 <-- spi_write        <cs> <command> <value>
+22047.979 <-- spi_read         <cs> <command> [pause_us]
+22047.979 --> i2c_read_reg 0x76 0xD0
+22048.134 <-- i2c_read_reg 0x76 0xD0
+22048.135 <-- i2c: addr 0x76 reg 0xD0 value 0x60
+22048.135 --> i2c_read_reg 0x43 0x01
+22048.291 <-- i2c_read_reg 0x43 0x01
+22048.291 <-- error: i2c transfer
+22048.291 --> spi_write 0x01 0x00 0x65
+22048.446 <-- spi_write 0x01 0x00 0x65
+22048.447 <-- spi: cs 0x01 command 0x00 sent 0x65
+22048.447 --> i2c_read_reg 0x42 0x01
+22048.601 <-- i2c_read_reg 0x42 0x01
+22048.602 <-- i2c: addr 0x42 reg 0x01 value 0x01
+22049.603 --> i2c_write_reg 0x42 0x01 0x00
+22049.756 <-- i2c_write_reg 0x42 0x01 0x00
+22049.756 <-- i2c: addr 0x42 reg 0x01 sent 0x00
+22049.756 --> spi_read 0x01 0x81 0x64
+22049.911 <-- spi_read 0x01 0x81 0x64
+22049.911 <-- spi: cs 0x01 command 0x81 value 0x00
+22050.912 --> i2c_write_reg 0x42 0x00 0x65
+22051.067 <-- i2c_write_reg 0x42 0x00 0x65
+22051.068 <-- i2c: addr 0x42 reg 0x00 sent 0x65
+22051.068 --> spi_read 0x01 0x81 0x64
+22051.223 <-- spi_read 0x01 0x81 0x64
+22051.223 <-- spi: cs 0x01 command 0x81 value 0x01
+22052.224 --> i2c_write_reg 0x42 0x01 0x00
+22052.376 <-- i2c_write_reg 0x42 0x01 0x00
+22052.377 <-- i2c: addr 0x42 reg 0x01 sent 0x00
+22052.377 --> spi_read 0x01 0x81 0x64
+22052.532 <-- spi_read 0x01 0x81 0x64
+22052.533 <-- spi: cs 0x01 command 0x81 value 0x00
