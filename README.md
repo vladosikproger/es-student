@@ -12,3 +12,5 @@
 [![4.1.2 Ведущий SPI](https://github.com/vladosikproger/es-student/actions/workflows/check-4-1-2.yml/badge.svg)](https://github.com/vladosikproger/es-student/actions/workflows/check-4-1-2.yml)
 [![4.1.3 Ведомое устройство на втором ядре](https://github.com/vladosikproger/es-student/actions/workflows/check-4-1-3.yml/badge.svg)](https://github.com/vladosikproger/es-student/actions/workflows/check-4-1-3.yml)
 ![](https://github.com/vladosikproger/es-student/actions/workflows/check-4-1-4.yml/badge.svg)
+
+[![4.2.1 Драйвер BME280](https://github.com/vladosikproger/es-student/actions/workflows/check-4-2-1.yml/badge.svg)](https://github.com/vladosikproger/es-student/actions/workflows/check-4-2-1.yml)
