@@ -1,6 +1,7 @@
 # Задание 3.1.2: спрашивает у платы паспорт, трижды температуру кристалла и напряжение на входе АЦП,
 # записывает обмен в файл device-3-1-2.log.
 
+import argparse
 import time
 from datetime import datetime
 
@@ -17,6 +18,7 @@ BACKSPACE = "\x7f"
 # Кадр команды и сколько секунд слушать ответ.
 STEPS = [
     ("\r", 0.5),
+    ("help\r", 1.5),
     ("info\r", 1),
     ("get_temp\r", 1),
     ("get_temp\r", 1),
@@ -25,9 +27,12 @@ STEPS = [
 ]
 
 
-def find_board():
+def find_board(selected_port=None):
     for port in list_ports.comports():
-        if port.vid == VENDOR_ID and port.pid == PRODUCT_ID:
+        if selected_port:
+            if port.device.lower() == selected_port.lower():
+                return port
+        elif port.vid == VENDOR_ID and port.pid == PRODUCT_ID:
             return port
     return None
 
@@ -72,12 +77,36 @@ def write_log(board, exchange):
         log.write("итог: отправлено кадров %d, принято строк %d\n" % (len(STEPS), answers))
 
 
-board = find_board()
+def check_exchange(exchange):
+    replies = [message for _, direction, message in exchange if direction == "<--"]
+    # Ищем именно строки справки, а не только эхо команды help.
+    for name in ("help", "info", "uptime"):
+        if not any(line.startswith(name + " ") for line in replies):
+            raise RuntimeError("В справке отсутствует базовая команда: " + name)
+    temperatures = [line for line in replies if line.startswith("temp: ")]
+    voltages = [line for line in replies if line.startswith("voltage: ")]
+    if len(temperatures) < 3 or not voltages:
+        raise RuntimeError("Получено недостаточно ответов get_temp/get_voltage. Проверь прошивку 311-adc.")
 
-if board is None:
-    print("Плата не найдена. Проверьте кабель и запишите на плату прошивку прибора.", end="\r\n")
-else:
-    print("Плата на порту " + board.device + ", отправляю кадры", end="\r\n")
+
+def main():
+    parser = argparse.ArgumentParser(description="Проверка 3.1.2 и запись реального USB-обмена")
+    parser.add_argument("--port", help="COM-порт платы, например COM3")
+    args = parser.parse_args()
+
+    board = find_board(args.port)
+    if board is None:
+        raise SystemExit("Плата не найдена. Проверь USB и порт через py -3 -m serial.tools.list_ports -v")
+    print("Плата на порту " + board.device + ", отправляю кадры")
     exchange = talk(board)
+    try:
+        check_exchange(exchange)
+    except RuntimeError as exc:
+        raise SystemExit("ПРОВЕРКА НЕ ПРОЙДЕНА: " + str(exc))
     write_log(board, exchange)
-    print("Обмен записан в " + LOG_NAME, end="\r\n")
+    print("Проверка 3.1.2 пройдена")
+    print("Обмен записан в " + LOG_NAME)
+
+
+if __name__ == "__main__":
+    main()
