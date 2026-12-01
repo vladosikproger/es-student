@@ -14,3 +14,4 @@
 ![](https://github.com/vladosikproger/es-student/actions/workflows/check-4-1-4.yml/badge.svg)
 
 [![4.2.1 Драйвер BME280](https://github.com/vladosikproger/es-student/actions/workflows/check-4-2-1.yml/badge.svg)](https://github.com/vladosikproger/es-student/actions/workflows/check-4-2-1.yml)
+[![4.2.2 Однократное измерение BME280](https://github.com/vladosikproger/es-student/actions/workflows/check-4-2-2.yml/badge.svg)](https://github.com/vladosikproger/es-student/actions/workflows/check-4-2-2.yml)

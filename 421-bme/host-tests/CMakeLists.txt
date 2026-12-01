@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.15)
-project(bme280_stage1_host_tests C)
+project(bme280_host_tests C)
 set(CMAKE_C_STANDARD 11)
+add_compile_options(-Wall -Wextra -Werror)
 enable_testing()
 
 add_library(bme280_driver STATIC ../../libs/bme280-driver/bme280-driver.c)
@@ -11,4 +12,7 @@ target_link_libraries(test_bme280 PRIVATE bme280_driver)
 
 foreach(scenario init init-wrong-device check-id read-id read-before-init)
     add_test(NAME bme280-stage-1-${scenario} COMMAND test_bme280 ${scenario})
+endforeach()
+foreach(scenario write raw-fresh raw-io-error raw-timeout-recovery)
+    add_test(NAME bme280-stage-2-${scenario} COMMAND test_bme280 ${scenario})
 endforeach()
