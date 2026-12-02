@@ -18,9 +18,13 @@ static void refresh(bme280_model_t *model)
         model->regs[0xF3] &= (uint8_t)~0x08u;
         model->regs[0xF4] &= (uint8_t)~0x03u;
         ++model->sample_count;
-        const uint32_t pressure = 318000u + model->sample_count * 20u;
-        const uint32_t temperature = 552000u + model->sample_count * 35u;
-        const uint16_t humidity = (uint16_t)(20400u + model->sample_count * 53u);
+        const uint32_t pressure = model->use_reference_sample
+            ? 415148u : 318000u + model->sample_count * 20u;
+        const uint32_t temperature = model->use_reference_sample
+            ? 519888u : 552000u + model->sample_count * 35u;
+        const uint16_t humidity = model->use_reference_sample
+            ? model->reference_humidity
+            : (uint16_t)(20400u + model->sample_count * 53u);
         model->regs[0xF7] = (uint8_t)(pressure >> 12);
         model->regs[0xF8] = (uint8_t)(pressure >> 4);
         model->regs[0xF9] = (uint8_t)(pressure << 4);
@@ -48,6 +52,11 @@ bool model_read(void *ctx, uint8_t reg, uint8_t *buffer, size_t length)
     refresh(model);
     if (model->fail_read || length == 0 || length > 256u - reg)
         return false;
+    if (reg == 0xE1 && model->fail_next_calibration_read)
+    {
+        model->fail_next_calibration_read = false;
+        return false;
+    }
     if (reg == 0xF7 && model->fail_next_data_read)
     {
         model->fail_next_data_read = false;
@@ -91,4 +100,36 @@ void model_log(void *ctx, const char *message)
     ++model->log_calls;
     strncpy(model->last_log, message, sizeof(model->last_log) - 1);
     model->last_log[sizeof(model->last_log) - 1] = '\0';
+}
+
+// Manufacturer-reference calibration set from practice 4.2.3.
+static void set_le16(bme280_model_t *model, unsigned addr, uint16_t value)
+{
+    model->regs[addr] = (uint8_t)value;
+    model->regs[addr + 1] = (uint8_t)(value >> 8);
+}
+
+void model_seed_calibration(bme280_model_t *model)
+{
+    set_le16(model, 0x88, 27504);
+    set_le16(model, 0x8A, 26435);
+    set_le16(model, 0x8C, (uint16_t)(int16_t)-1000);
+    set_le16(model, 0x8E, 36477);
+    set_le16(model, 0x90, (uint16_t)(int16_t)-10685);
+    set_le16(model, 0x92, 3024);
+    set_le16(model, 0x94, 2855);
+    set_le16(model, 0x96, 140);
+    set_le16(model, 0x98, (uint16_t)(int16_t)-7);
+    set_le16(model, 0x9A, 15500);
+    set_le16(model, 0x9C, (uint16_t)(int16_t)-14600);
+    set_le16(model, 0x9E, 6000);
+    model->regs[0xA1] = 75;
+    set_le16(model, 0xE1, 362);
+    model->regs[0xE3] = 0;
+    model->regs[0xE4] = 300 >> 4;
+    model->regs[0xE5] = (uint8_t)(((uint16_t)-50 & 0x000Fu) << 4) |
+                        (uint8_t)(300 & 0x0F);
+    model->regs[0xE6] = (uint8_t)(((uint16_t)-50 & 0x0FFFu) >> 4);
+    model->regs[0xE7] = (uint8_t)(int8_t)-10;
+    model->reference_humidity = 25000;
 }

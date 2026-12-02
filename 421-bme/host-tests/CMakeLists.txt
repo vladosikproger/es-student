@@ -16,3 +16,7 @@ endforeach()
 foreach(scenario write raw-fresh raw-io-error raw-timeout-recovery)
     add_test(NAME bme280-stage-2-${scenario} COMMAND test_bme280 ${scenario})
 endforeach()
+
+foreach(scenario init-calibration measure-compensation measure-io-error)
+    add_test(NAME bme280-stage-3-${scenario} COMMAND test_bme280 ${scenario})
+endforeach()

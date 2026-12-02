@@ -14,6 +14,7 @@ static void setup(uint8_t id)
 {
     memset(&model, 0, sizeof(model));
     model.regs[0xD0] = id;
+    model_seed_calibration(&model);
     memset(&sensor, 0, sizeof(sensor));
     sensor.interface = &model;
     sensor.read = model_read;
@@ -83,7 +84,7 @@ static int test_read_id(void)
     CHECK(bme280_read_reg(&sensor, 0xD0, values, 1) == BME280_IO_ERROR);
     CHECK(sensor._init && sensor.ready);
     model.fail_read = false;
-    CHECK(bme280_measure(&sensor, &(bme280_sample_t){0}) == BME280_UNIMPLEMENTED);
+    CHECK(bme280_measure(&sensor, &(bme280_sample_t){0}) == BME280_OK);
     return 0;
 }
 
@@ -168,6 +169,73 @@ static int test_raw_timeout_recovery(void)
     return 0;
 }
 
+static int test_init_calibration(void)
+{
+    setup(0x60);
+    CHECK(bme280_init(&sensor) == BME280_OK);
+    const bme280_calibration_t *c = &sensor.calibration;
+    CHECK(c->dig_T1 == 27504 && c->dig_T2 == 26435 && c->dig_T3 == -1000);
+    CHECK(c->dig_P1 == 36477 && c->dig_P2 == -10685 && c->dig_P3 == 3024);
+    CHECK(c->dig_P4 == 2855 && c->dig_P5 == 140 && c->dig_P6 == -7);
+    CHECK(c->dig_P7 == 15500 && c->dig_P8 == -14600 && c->dig_P9 == 6000);
+    CHECK(c->dig_H1 == 75 && c->dig_H2 == 362 && c->dig_H3 == 0);
+    CHECK(c->dig_H4 == 300 && c->dig_H5 == -50 && c->dig_H6 == -10);
+
+    bme280_calibration_t saved = sensor.calibration;
+    model.fail_next_calibration_read = true;
+    CHECK(bme280_init(&sensor) == BME280_IO_ERROR);
+    CHECK(!sensor._init && !sensor.ready);
+    CHECK(memcmp(&saved, &sensor.calibration, sizeof(saved)) == 0);
+    CHECK(bme280_init(&sensor) == BME280_OK);
+    CHECK(sensor._init && sensor.ready);
+    return 0;
+}
+
+static int test_measure_compensation(void)
+{
+    setup(0x60);
+    model.use_reference_sample = true;
+    CHECK(bme280_init(&sensor) == BME280_OK);
+    bme280_sample_t sample = {0};
+    CHECK(bme280_measure(&sensor, &sample) == BME280_OK);
+    printf("T=%ld P=%lu H=%lu\n", (long)sample.temperature_centi_c,
+           (unsigned long)sample.pressure_pa, (unsigned long)sample.humidity_milli_pct);
+    CHECK(sample.temperature_centi_c == 2508);
+    CHECK(sample.pressure_pa == 100653);
+    CHECK(sample.humidity_milli_pct == 32504);
+    CHECK(model.sample_count == 1 && sensor.ready);
+
+    model.reference_humidity = 0;
+    CHECK(bme280_measure(&sensor, &sample) == BME280_OK);
+    CHECK(sample.humidity_milli_pct == 0);
+    model.reference_humidity = 65535;
+    CHECK(bme280_measure(&sensor, &sample) == BME280_OK);
+    CHECK(sample.humidity_milli_pct == 100000);
+    return 0;
+}
+
+static int test_measure_io_error(void)
+{
+    setup(0x60);
+    model.use_reference_sample = true;
+    CHECK(bme280_init(&sensor) == BME280_OK);
+    bme280_sample_t sample = {
+        .temperature_centi_c = -1234,
+        .pressure_pa = 12345,
+        .humidity_milli_pct = 54321,
+    };
+    model.fail_next_data_read = true;
+    CHECK(bme280_measure(&sensor, &sample) == BME280_IO_ERROR);
+    CHECK(!sensor.ready);
+    CHECK(sample.temperature_centi_c == -1234 &&
+          sample.pressure_pa == 12345 && sample.humidity_milli_pct == 54321);
+    CHECK(bme280_measure(&sensor, &sample) == BME280_BAD_ARGUMENT);
+    CHECK(bme280_init(&sensor) == BME280_OK);
+    CHECK(bme280_measure(&sensor, &sample) == BME280_OK);
+    CHECK(sample.temperature_centi_c == 2508 && sample.pressure_pa == 100653);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) { fputs("Provide scenario name\n", stderr); return 2; }
@@ -180,6 +248,9 @@ int main(int argc, char **argv)
     if (!strcmp(argv[1], "raw-fresh")) return test_raw_fresh();
     if (!strcmp(argv[1], "raw-io-error")) return test_raw_io_error();
     if (!strcmp(argv[1], "raw-timeout-recovery")) return test_raw_timeout_recovery();
+    if (!strcmp(argv[1], "init-calibration")) return test_init_calibration();
+    if (!strcmp(argv[1], "measure-compensation")) return test_measure_compensation();
+    if (!strcmp(argv[1], "measure-io-error")) return test_measure_io_error();
     fprintf(stderr, "Unknown test: %s\n", argv[1]);
     return 2;
 }

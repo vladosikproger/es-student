@@ -8,6 +8,9 @@ typedef struct {
     bool fail_read;
     bool fail_write;
     bool fail_next_data_read;
+    bool fail_next_calibration_read;
+    bool use_reference_sample;
+    uint16_t reference_humidity;
     bool freeze_measurement;
     bool freeze_reset;
     unsigned calls;
@@ -22,6 +25,7 @@ typedef struct {
     char last_log[128];
 } bme280_model_t;
 
+void model_seed_calibration(bme280_model_t *model);
 bool model_read(void *ctx, uint8_t reg, uint8_t *buffer, size_t length);
 bool model_write(void *ctx, uint8_t reg, const uint8_t *data, size_t size);
 uint64_t model_time_us(void *ctx);
