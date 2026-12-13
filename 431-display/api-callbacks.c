@@ -5,6 +5,7 @@
 #include "middleware/middleware.h"
 #include "display/display.h"
 #include "display/display-geometry.h"
+#include "display/display-text.h"
 
 #include <stdio.h>
 
@@ -190,6 +191,26 @@ static void filled_rectangle_command(const command_t *command)
     puts("OK");
 }
 
+static void text_command(const command_t *command)
+{
+    uint16_t x = 0, y = 0;
+    display_mif_color_t fg = 0, bg = 0;
+    const char *text = NULL;
+
+    if (!api_parse_text(command, &x, &y, &fg, &bg, &text))
+    {
+        puts("ERR_ARGS");
+        return;
+    }
+    if (display == NULL || display->write == NULL ||
+        !disp_text(display, x, y, fg, bg, text))
+    {
+        puts("ERR_DISPLAY");
+        return;
+    }
+    puts("OK");
+}
+
 const api_command_t api_commands[] = {
     {"version", "show firmware name", version_command},
     {"disp_test_bus", "check SPI connection", test_bus_command},
@@ -201,6 +222,7 @@ const api_command_t api_commands[] = {
     {"disp_line", "<x0> <y0> <x1> <y1> <0xRRGGBB>", line_command},
     {"disp_rect", "<x> <y> <w> <h> <0xRRGGBB>", rectangle_command},
     {"disp_frect", "<x> <y> <w> <h> <0xRRGGBB>", filled_rectangle_command},
+    {"disp_text", "<x> <y> <fg> <bg> <text>", text_command},
 };
 
 const uint32_t api_command_count = sizeof api_commands / sizeof api_commands[0];

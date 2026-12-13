@@ -87,18 +87,39 @@ bool api_parse_pixel(const command_t *command,
            color(command->argv[2], rgb);
 }
 
-/* Four numeric arguments in argv; color in tail (protocol max argc is 4). */
+/* Text/shape protocol 4.3.4 supports at least five arguments in argv.
+ * Geometric bounds remain the responsibility of the drawing library. */
 bool api_parse_shape(const command_t *command,
                      uint16_t *x, uint16_t *y, uint16_t *a, uint16_t *b,
                      display_mif_color_t *rgb)
 {
-    if (command == NULL || command->truncated || command->argc != 4 ||
-        command->tail == NULL)
+    if (command == NULL || command->truncated || command->malformed ||
+        command->argc != 5)
         return false;
 
     return coordinate(command->argv[0], x) &&
            coordinate(command->argv[1], y) &&
            coordinate(command->argv[2], a) &&
            coordinate(command->argv[3], b) &&
-           color(command->tail, rgb);
+           color(command->argv[4], rgb);
+}
+
+bool api_parse_text(const command_t *command,
+                    uint16_t *x, uint16_t *y,
+                    display_mif_color_t *fg, display_mif_color_t *bg,
+                    const char **text)
+{
+    if (command == NULL || command->truncated || command->malformed ||
+        command->argc != 5 || text == NULL)
+        return false;
+
+    if (!coordinate(command->argv[0], x) ||
+        !coordinate(command->argv[1], y) ||
+        !color(command->argv[2], fg) ||
+        !color(command->argv[3], bg) ||
+        command->argv[4] == NULL || command->argv[4][0] == '\0')
+        return false;
+
+    *text = command->argv[4];
+    return true;
 }
