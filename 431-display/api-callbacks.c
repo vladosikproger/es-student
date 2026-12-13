@@ -4,6 +4,7 @@
 
 #include "middleware/middleware.h"
 #include "display/display.h"
+#include "display/display-geometry.h"
 
 #include <stdio.h>
 
@@ -119,6 +120,76 @@ static void screen_command(const command_t *command)
     puts("OK");
 }
 
+
+
+static void pixel_command(const command_t *command)
+{
+    uint16_t x = 0, y = 0;
+    display_mif_color_t rgb = 0;
+    if (!api_parse_pixel(command, &x, &y, &rgb))
+    {
+        puts("ERR_ARGS");
+        return;
+    }
+    if (display == NULL || !display_pixel(display, x, y, rgb))
+    {
+        puts("ERR_DISPLAY");
+        return;
+    }
+    puts("OK");
+}
+
+static void line_command(const command_t *command)
+{
+    uint16_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    display_mif_color_t rgb = 0;
+    if (!api_parse_shape(command, &x0, &y0, &x1, &y1, &rgb))
+    {
+        puts("ERR_ARGS");
+        return;
+    }
+    if (display == NULL || !display_line(display, x0, y0, x1, y1, rgb))
+    {
+        puts("ERR_DISPLAY");
+        return;
+    }
+    puts("OK");
+}
+
+static void rectangle_command(const command_t *command)
+{
+    uint16_t x = 0, y = 0, width = 0, height = 0;
+    display_mif_color_t rgb = 0;
+    if (!api_parse_shape(command, &x, &y, &width, &height, &rgb))
+    {
+        puts("ERR_ARGS");
+        return;
+    }
+    if (display == NULL || !display_rect(display, x, y, width, height, rgb))
+    {
+        puts("ERR_DISPLAY");
+        return;
+    }
+    puts("OK");
+}
+
+static void filled_rectangle_command(const command_t *command)
+{
+    uint16_t x = 0, y = 0, width = 0, height = 0;
+    display_mif_color_t rgb = 0;
+    if (!api_parse_shape(command, &x, &y, &width, &height, &rgb))
+    {
+        puts("ERR_ARGS");
+        return;
+    }
+    if (display == NULL || !display_frect(display, x, y, width, height, rgb))
+    {
+        puts("ERR_DISPLAY");
+        return;
+    }
+    puts("OK");
+}
+
 const api_command_t api_commands[] = {
     {"version", "show firmware name", version_command},
     {"disp_test_bus", "check SPI connection", test_bus_command},
@@ -126,6 +197,10 @@ const api_command_t api_commands[] = {
     {"disp_size", "show width and height", size_command},
     {"disp_backlight", "<0|1>", backlight_command},
     {"disp_screen", "<0xRRGGBB>", screen_command},
+    {"disp_px", "<x> <y> <0xRRGGBB>", pixel_command},
+    {"disp_line", "<x0> <y0> <x1> <y1> <0xRRGGBB>", line_command},
+    {"disp_rect", "<x> <y> <w> <h> <0xRRGGBB>", rectangle_command},
+    {"disp_frect", "<x> <y> <w> <h> <0xRRGGBB>", filled_rectangle_command},
 };
 
 const uint32_t api_command_count = sizeof api_commands / sizeof api_commands[0];
